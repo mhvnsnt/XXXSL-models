@@ -6,6 +6,6 @@ const r=new THREE.WebGLRenderer({antialias:true});r.setSize(720,960);document.bo
 const s=new THREE.Scene();s.background=new THREE.Color(0x20242c);
 s.add(new THREE.HemisphereLight(0xffffff,0x445566,2.2));const d=new THREE.DirectionalLight(0xffffff,2);d.position.set(2,4,3);s.add(d);
 const c=new THREE.PerspectiveCamera(35,720/960,.1,100);
-new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('model.glb',g=>{const b=new THREE.Box3();g.scene.traverse(o=>{if(o.isMesh)b.expandByObject(o)});console.log('BBOX',JSON.stringify(b));const ctr=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('model.glb',g=>{g.scene.traverse(o=>{const w=o.userData?.xxxsl_wardrobe;if(w&&w.default_on===false)o.visible=false});const b=new THREE.Box3();g.scene.traverse(o=>{if(o.isMesh&&o.visible!==false)b.expandByObject(o)});console.log('BBOX',JSON.stringify(b));const ctr=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());
 c.position.set(ctr.x,ctr.y,ctr.z+sz.y*1.9);c.lookAt(ctr);s.add(g.scene);r.render(s,c);document.title='READY';},undefined,e=>{document.title='ERR '+e});
 </script>
