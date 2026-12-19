@@ -21,7 +21,7 @@ jobs:
       - name: Make web copy
         run: |
           pip install --quiet Pillow
-          python3 shrink_glb.py ${{ inputs.girl }}.glb ${{ inputs.girl }}-web.glb 1024
+          python3 shrink_glb.py ${{ inputs.girl }}.glb ${{ inputs.girl }}-web.glb 512
           ls -la ${{ inputs.girl }}-web.glb
           sha256sum ${{ inputs.girl }}-web.glb > ${{ inputs.girl }}-web.glb.sha256
       - name: Publish web copy
