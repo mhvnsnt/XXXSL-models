@@ -1,0 +1,34 @@
+name: web-girl
+on:
+  workflow_dispatch:
+    inputs:
+      girl: {required: true}
+permissions:
+  contents: write
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download parts and join
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download models --repo "$GITHUB_REPOSITORY" --pattern "${{ inputs.girl }}.glb.part*" --pattern "${{ inputs.girl }}.glb.sha256"
+          cat ${{ inputs.girl }}.glb.part* > ${{ inputs.girl }}.glb
+          sha256sum -c ${{ inputs.girl }}.glb.sha256 || sha256sum ${{ inputs.girl }}.glb
+          ls -la ${{ inputs.girl }}.glb
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - name: Make web copy
+        run: |
+          npm install -g @gltf-transform/cli
+          gltf-transform optimize ${{ inputs.girl }}.glb ${{ inputs.girl }}-web.glb --texture-compress webp --texture-size 1024 --compress meshopt || gltf-transform optimize ${{ inputs.girl }}.glb ${{ inputs.girl }}-web.glb --texture-compress webp --texture-size 1024
+          ls -la ${{ inputs.girl }}-web.glb
+          sha256sum ${{ inputs.girl }}-web.glb > ${{ inputs.girl }}-web.glb.sha256
+      - name: Publish web copy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view web-models --repo "$GITHUB_REPOSITORY" || gh release create web-models --repo "$GITHUB_REPOSITORY" --title "League web models" --notes "Phone-size copies."
+          gh release upload web-models ${{ inputs.girl }}-web.glb ${{ inputs.girl }}-web.glb.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view web-models --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
