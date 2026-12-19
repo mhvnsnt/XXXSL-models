@@ -24,5 +24,7 @@ jobs:
           GLB=$(find . -name "${{ inputs.girl }}.glb" | head -1)
           echo "GLB=$GLB"; ls -la "$GLB"
           gh release view models --repo "$GITHUB_REPOSITORY" || gh release create models --repo "$GITHUB_REPOSITORY" --title "League models" --notes "Clean girl GLBs."
-          gh release upload models "$GLB" --repo "$GITHUB_REPOSITORY" --clobber
+          split -b 1500M -d "$GLB" "${{ inputs.girl }}.glb.part"
+          sha256sum "$GLB" > "${{ inputs.girl }}.glb.sha256"
+          gh release upload models ${{ inputs.girl }}.glb.part* "${{ inputs.girl }}.glb.sha256" --repo "$GITHUB_REPOSITORY" --clobber
           gh release view models --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
