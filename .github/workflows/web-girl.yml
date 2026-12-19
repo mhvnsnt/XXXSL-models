@@ -22,8 +22,9 @@ jobs:
         run: |
           pip install --quiet Pillow
           python3 shrink_glb.py ${{ inputs.girl }}.glb mid.glb 512
-          npm install -g @gltf-transform/cli
-          gltf-transform optimize mid.glb ${{ inputs.girl }}-web.glb --texture-compress webp --texture-size 512 --compress meshopt || gltf-transform optimize mid.glb ${{ inputs.girl }}-web.glb --texture-compress webp --texture-size 512
+          npm install @gltf-transform/cli @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions
+          node strip.mjs mid.glb mid2.glb && mv mid2.glb mid.glb
+          npx gltf-transform optimize mid.glb ${{ inputs.girl }}-web.glb --texture-compress webp --texture-size 512 --compress meshopt || npx gltf-transform optimize mid.glb ${{ inputs.girl }}-web.glb --texture-compress webp --texture-size 512
           ls -la ${{ inputs.girl }}-web.glb
           sha256sum ${{ inputs.girl }}-web.glb > ${{ inputs.girl }}-web.glb.sha256
       - name: Publish web copy
