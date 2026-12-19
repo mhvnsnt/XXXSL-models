@@ -1,0 +1,28 @@
+name: publish-models
+on:
+  workflow_dispatch:
+    inputs:
+      girl: {required: true}
+      export_run_id: {required: true}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: export-${{ inputs.girl }}
+          repository: mhvnsnt/XXXSL
+          run-id: ${{ inputs.export_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish GLB to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          GLB=$(find . -name "${{ inputs.girl }}.glb" | head -1)
+          echo "GLB=$GLB"; ls -la "$GLB"
+          gh release view models --repo "$GITHUB_REPOSITORY" || gh release create models --repo "$GITHUB_REPOSITORY" --title "League models" --notes "Clean girl GLBs."
+          gh release upload models "$GLB" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view models --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
