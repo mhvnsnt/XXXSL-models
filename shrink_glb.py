@@ -56,8 +56,26 @@ with open(src,'rb') as f:
         used=set()
         for ai,acc in enumerate(js.get('accessors',[])):
             if ai not in morph_acc and 'bufferView' in acc: used.add(acc['bufferView'])
-        for img in images:
-            if 'bufferView' in img: used.add(img['bufferView'])
+        kept_mats=set()
+        for node in js.get('nodes',[]):
+            if 'mesh' in node:
+                for prim in js['meshes'][node['mesh']].get('primitives',[]):
+                    if 'material' in prim: kept_mats.add(prim['material'])
+        kept_tex=set()
+        def walk(o):
+            if isinstance(o,dict):
+                if 'index' in o and 'texCoord' in o: kept_tex.add(o['index'])
+                for v in o.values(): walk(v)
+            elif isinstance(o,list):
+                for v in o: walk(v)
+        for mi in kept_mats: walk(js.get('materials',[])[mi])
+        kept_img=set()
+        for ti in kept_tex:
+            tex=js.get('textures',[])[ti]
+            if 'source' in tex: kept_img.add(tex['source'])
+        print('kept mats',len(kept_mats),'tex',len(kept_tex),'img',len(kept_img))
+        for ii,img in enumerate(images):
+            if ii in kept_img and 'bufferView' in img: used.add(img['bufferView'])
         print('views used',len(used),'of',len(views))
         for vi,v in enumerate(views):
             if vi not in used:
