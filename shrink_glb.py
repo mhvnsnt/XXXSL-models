@@ -20,7 +20,7 @@ with open(src,'rb') as f:
         ex=node.get('extras',{}) or {}
         w=ex.get('xxxsl_wardrobe',{}) if isinstance(ex,dict) else {}
         vis=(node.get('extensions',{}) or {}).get('KHR_node_visibility',{}).get('visible',True)
-        if (isinstance(w,dict) and w.get('default_on') is False) or vis is False:
+        if False:
             if 'mesh' in node: alt_meshes.add(node['mesh']); del node['mesh']
     print('alternate meshes stripped',len(alt_meshes))
     views=js.get('bufferViews',[]); images=js.get('images',[])
@@ -75,7 +75,7 @@ with open(src,'rb') as f:
             if 'source' in tex: kept_img.add(tex['source'])
         print('kept mats',len(kept_mats),'tex',len(kept_tex),'img',len(kept_img))
         for ii,img in enumerate(images):
-            if ii in kept_img and 'bufferView' in img: used.add(img['bufferView'])
+            if 'bufferView' in img: used.add(img['bufferView'])
         print('views used',len(used),'of',len(views))
         for vi,v in enumerate(views):
             if vi not in used:
