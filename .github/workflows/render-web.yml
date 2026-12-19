@@ -1,0 +1,34 @@
+name: render-web
+on:
+  workflow_dispatch:
+    inputs: {girl: {required: true}}
+permissions: {contents: read}
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+        run: gh release download web-models --repo "$GITHUB_REPOSITORY" --pattern "${{ inputs.girl }}-web.glb" && mv ${{ inputs.girl }}-web.glb model.glb && ls -la model.glb
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: |
+          npm i -D playwright-core >/dev/null 2>&1 || npm i playwright-core
+          npx playwright-core --help >/dev/null 2>&1 || true
+          python3 -m http.server 8000 &
+          sleep 2
+          cat > shot.mjs <<'JS'
+          import {chromium} from 'playwright-core';
+          const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader']});
+          const p=await b.newPage({viewport:{width:720,height:960}});
+          p.on('console',m=>console.log(m.text()));p.on('pageerror',e=>console.log('PAGEERR',e.message));
+          await p.goto('http://localhost:8000/render.html');
+          await p.waitForFunction(()=>document.title.startsWith('READY')||document.title.startsWith('ERR'),null,{timeout:120000});
+          console.log('title',await p.title());await p.waitForTimeout(1000);
+          await p.screenshot({path:'frame.png'});await b.close();
+          JS
+          which google-chrome chromium chromium-browser || true
+          node shot.mjs
+          ls -la frame.png
+      - uses: actions/upload-artifact@v4
+        with: {name: "frame-${{ inputs.girl }}", path: frame.png}
