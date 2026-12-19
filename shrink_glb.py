@@ -5,6 +5,15 @@ with open(src,'rb') as f:
     magic,ver,length=struct.unpack('<III',f.read(12))
     clen,ctype=struct.unpack('<II',f.read(8)); js=json.loads(f.read(clen))
     blen,btype=struct.unpack('<II',f.read(8)); bin_off=f.tell()
+    # web copy: strip morph targets (5161 keys = bulk), keep skeleton/meshes
+    morph_acc=set()
+    for mesh in js.get('meshes',[]):
+        mesh.pop('weights',None)
+        for prim in mesh.get('primitives',[]):
+            for tgt in prim.pop('targets',[]) or []:
+                morph_acc.update(tgt.values())
+    for node in js.get('nodes',[]): node.pop('weights',None)
+    print('morph accessors stripped',len(morph_acc))
     views=js.get('bufferViews',[]); images=js.get('images',[])
     print('images',len(images),'views',len(views))
     new_data={}  # view index -> bytes
@@ -31,7 +40,15 @@ with open(src,'rb') as f:
     # Read all view bytes (streaming per view)
     offsets={}
     with open(dst+'.bin','wb') as out:
+        used=set()
+        for ai,acc in enumerate(js.get('accessors',[])):
+            if ai not in morph_acc and 'bufferView' in acc: used.add(acc['bufferView'])
+        for img in images:
+            if 'bufferView' in img: used.add(img['bufferView'])
+        print('views used',len(used),'of',len(views))
         for vi,v in enumerate(views):
+            if vi not in used:
+                v['byteOffset']=0; v['byteLength']=0; continue
             if vi in new_data: data=new_data[vi]
             else:
                 f.seek(bin_off+v.get('byteOffset',0)); data=f.read(v['byteLength'])
