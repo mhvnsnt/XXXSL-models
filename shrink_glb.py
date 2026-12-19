@@ -14,6 +14,15 @@ with open(src,'rb') as f:
                 morph_acc.update(tgt.values())
     for node in js.get('nodes',[]): node.pop('weights',None)
     print('morph accessors stripped',len(morph_acc))
+    # strip wardrobe alternates from web copy (default look only)
+    alt_meshes=set()
+    for node in js.get('nodes',[]):
+        ex=node.get('extras',{}) or {}
+        w=ex.get('xxxsl_wardrobe',{}) if isinstance(ex,dict) else {}
+        vis=(node.get('extensions',{}) or {}).get('KHR_node_visibility',{}).get('visible',True)
+        if (isinstance(w,dict) and w.get('default_on') is False) or vis is False:
+            if 'mesh' in node: alt_meshes.add(node['mesh']); del node['mesh']
+    print('alternate meshes stripped',len(alt_meshes))
     views=js.get('bufferViews',[]); images=js.get('images',[])
     print('images',len(images),'views',len(views))
     new_data={}  # view index -> bytes
@@ -40,6 +49,10 @@ with open(src,'rb') as f:
     # Read all view bytes (streaming per view)
     offsets={}
     with open(dst+'.bin','wb') as out:
+        for mi in alt_meshes:
+            for prim in js['meshes'][mi].get('primitives',[]):
+                morph_acc.add(prim.get('indices')); morph_acc.update(prim.get('attributes',{}).values())
+        morph_acc.discard(None)
         used=set()
         for ai,acc in enumerate(js.get('accessors',[])):
             if ai not in morph_acc and 'bufferView' in acc: used.add(acc['bufferView'])
